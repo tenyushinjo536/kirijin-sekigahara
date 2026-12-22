@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>霧刃 関ヶ原</title>
+<meta name="claude:search" content="関ヶ原の合戦に加わる、一人称視点の3D剣戟アクションゲーム。家康軍か三成軍の武者として、濃霧の盆地をどこへでも歩き、敵の総大将（石田三成・徳川家康）を討てば勝ち。時刻が進み、正午頃に小早川秀秋が寝返る。地図で隊の位置と残りの人数が分かる。足軽と武将は自分で判断して戦う。名乗りを上げる一騎討ちと作法破り、弾き・見切り・体幹、槍・薙刀・火縄銃、武器の奪い取り。友人と共闘や対戦ができる。スマホの横画面とPCに対応。FPS、侍、戦国、オープンワールド、ブラウザゲーム。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14110d">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="霧刃 関ヶ原">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23a81c0d'/%3E%3Cpath d='M5 25C14 22 23 14 27 4 28 17 19 26 7 28Z' fill='%23efe8d8'/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="stage">
+<canvas id="gl"></canvas>
+<div id="ui">
+  <div id="bars"><i></i><i></i></div>
+  <section id="foe" hidden><p id="foe-role"></p><h2 id="foe-name"></h2><span id="foe-lives"></span><div class="bar hp"><b></b><i></i></div><div class="bar post"><i></i></div></section>
+  <section id="me" hidden><div class="bar post"><i></i></div><div class="bar hp"><b></b><i></i></div></section>
+  <section id="war" hidden><div class="gen" id="g-e"></div><div id="tide"><b id="w-e"></b><i></i><b id="w-c"></b><b id="w-w"></b></div><div class="gen" id="g-w"></div></section>
+  <div id="left"><button id="mini" aria-label="陣図を開く" hidden><canvas id="mini-c"></canvas><span id="mini-t"></span></button><div id="tally" hidden></div><div id="feed" aria-live="polite"></div></div>
+  <div id="p-way" class="pt" hidden><i></i><span><b></b><small></small></span></div><div id="p-own" class="pt" hidden><i></i><span><b></b><small></small></span></div><div id="p-foe" class="pt" hidden><i></i><span><b></b><small></small></span></div>
+  <div id="goal" hidden><span></span></div>
+  <div id="hint" hidden></div>
+  <div id="say" hidden><b></b><span></span></div>
+  <div id="chain"></div>
+  <div id="maai" hidden><i></i></div><div id="cries" aria-hidden="true"></div><i id="sn-l"></i><i id="sn-r"></i>
+  <div id="cross" hidden><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="kiken"></div>
+  <div id="mark"><span>討ち取り</span></div>
+  <div id="toast"></div>
+  <div id="drill" hidden><p><span id="d-t"></span><small id="d-n"></small></p><i></i></div>
+  <div id="held" hidden><b id="h-name"></b><span id="h-note"></span></div>
+  <div id="act-key" hidden><span id="act-k"></span></div>
+  <div id="net" hidden></div>
+  <div id="stick"><i></i></div>
+  <div id="btns">
+    <button id="b-jump" aria-label="跳ぶ"><svg viewBox="0 0 64 64"><path d="M9 38C18 20 34 11 54 12 42 17 30 25 22 41c5-1 10-1 14 1-9 1-18 5-25 12 2-7 1-12-2-16Z"/><path d="M14 57c12-4 26-5 40-3-14 0-27 2-40 6Z"/></svg></button>
+    <button id="b-step" aria-label="ステップ回避"><svg viewBox="0 0 64 64"><path d="M5 22C20 12 38 10 50 17c7 5 6 14-1 16-5 1-9-2-8-6 3 3 8 1 6-3C41 16 22 17 5 22Z"/><path d="M8 38c14-5 28-6 38-1 9 5 7 16-2 17-6 1-10-4-8-8 2 4 8 4 8 0C43 38 24 36 8 38Z"/><path d="M14 51c6-2 12-2 17 0-6 0-11 1-17 3Z"/></svg></button>
+    <button id="b-guard" aria-label="ガード・弾き"><svg viewBox="0 0 64 64"><path d="M5 45C22 36 40 25 59 9 47 27 30 41 9 51Z"/><path d="M59 45C42 36 24 25 5 9c12 18 29 32 50 42Z" opacity=".72"/><path d="M32 11l2 9 7-6-4 9 9 0-8 5 6 7-9-3 0 9-4-8-6 7 2-9-9 2 7-6-8-5 9-1-4-8 7 5Z"/></svg><svg class="g" viewBox="0 0 64 64"><path d="M32 7a25 25 0 1 0 .1 0Zm0 7a18 18 0 1 1-.1 0Z"/><path d="M30 1h4v17h-4ZM30 46h4v17h-4ZM1 30h17v4H1ZM46 30h17v4H46Z"/><circle cx="32" cy="32" r="3.4"/></svg><span class="g">狙う</span></button>
+    <button id="b-attack" aria-label="斬撃"><svg viewBox="0 0 64 64"><path d="M7 55C28 50 46 33 55 6 59 34 39 57 10 60Z"/><path d="M12 45C27 38 38 26 45 9 43 26 32 41 15 48Z" opacity=".55"/><path d="M4 50l9 11-4 2-9-10Z"/></svg><svg class="g" viewBox="0 0 64 64"><path d="M6 44C22 41 38 32 50 20l7 7C45 39 27 48 9 51Z"/><path d="M49 6l3 9 9-4-5 8 8 4-9 2 1 9-6-6-7 6 1-9-9-2 8-4-4-8 8 3Z"/></svg><span class="g">撃つ</span></button>
+    <button id="b-load" aria-label="弾込め" hidden><svg viewBox="0 0 64 64"><path d="M32 8c14 0 24 10 24 24S46 56 32 56 9 46 8 33l7 0c1 10 8 17 17 17s18-8 18-18-8-18-18-18c-5 0-10 2-13 6l7 6-19 3 1-19 6 6c5-5 11-8 18-8Z"/><path d="M29 24h6v18h-6ZM29 21c0-4 6-4 6 0Z"/></svg><span>弾込め</span></button>
+    <button id="b-swap" aria-label="得物を持ち替える" hidden><svg viewBox="0 0 64 64"><path d="M9 26C16 12 34 6 49 14l5-7 4 19-19-1 6-6C35 14 22 17 15 28Z"/><path d="M55 38C48 52 30 58 15 50l-5 7-4-19 19 1-6 6c10 5 23 2 30-9Z"/></svg><span id="swap-t"></span></button>
+    <button id="b-act" aria-label="奪う・拾う・名乗る・応じる" hidden><svg viewBox="0 0 64 64"><path d="M20 58C12 50 9 41 12 34c2-4 6-4 8-1l3 5-2-22c0-6 7-6 8 0l2 15 1-19c0-6 8-6 8 0l0 19 3-16c1-5 8-4 7 1l-2 18 4-9c2-4 8-2 6 3-3 11-6 22-14 30Z"/></svg><i id="act-i"></i><span id="act-t"></span></button>
+    <button id="b-lock" aria-label="敵を追う" hidden><svg viewBox="0 0 64 64"><path d="M32 8a24 24 0 1 0 .1 0Zm0 6a18 18 0 1 1-.1 0Z"/><path d="M30 2h4v13h-4ZM30 49h4v13h-4ZM2 30h13v4H2ZM49 30h13v4H49Z"/><circle cx="32" cy="32" r="5"/></svg></button>
+  </div>
+  <button id="b-pause" aria-label="一時停止" hidden><svg viewBox="0 0 32 32"><path d="M9 6c2-1 4-1 5 0l-1 20c-2 1-3 1-5 0ZM19 6c2-1 4-1 5 0l-1 20c-2 1-3 1-5 0Z"/></svg></button><button id="b-quit" hidden>やめる<kbd>Esc</kbd></button>
+</div>
+<div id="veil"></div>
+<main id="title" hidden>
+  <div id="logo" role="img" aria-label="関ヶ原"></div><div id="seal" role="img" aria-label="霧刃"></div>
+  <div id="start"><p>慶長五年九月十五日、美濃国</p><div id="gos"><button id="go">出陣</button><button id="go2">友人と</button></div><div class="row"><button id="t-how">遊び方</button><button id="t-set">設定</button><button id="t-note">史実と出典</button><button id="t-end">ゲームをやめる</button></div></div>
+</main>
+<section id="sheet" hidden><div id="sheet-in"></div></section>
+<section id="map" hidden><canvas id="map-c" aria-label="関ヶ原の陣図"></canvas><aside id="map-in"><div></div><div class="act"><button id="map-ok">戦場へ戻る</button><button id="map-x" class="sub" hidden>目印を消す</button></div></aside></section>
+<section id="fin" hidden><div id="fin-art"></div><div id="fin-in"></div></section>
+<section id="bye" hidden><h2>退陣</h2><p>ゲームを終えました。<br>このページは閉じてかまいません。</p><div class="act"><button id="bye-go">もう一度遊ぶ</button></div></section>
+<div id="load"><p>霧刃 関ヶ原</p><div><i></i></div><small>戦場を整えています</small></div>
+</div>
+<div id="rot" hidden><svg viewBox="0 0 64 64"><rect x="22" y="4" width="20" height="36" rx="3"/><rect x="14" y="42" width="36" height="18" rx="3"/><path d="M48 20c6 3 9 8 9 14M57 34l-4-4M57 34l3-5"/></svg><p>横に持ってください</p></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
