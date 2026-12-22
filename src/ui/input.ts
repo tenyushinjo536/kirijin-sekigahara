@@ -1,4 +1,5 @@
-// 操作。左半分＝仮想スティック、右半分＝タップ斬撃・長押しガード・スワイプ回避。右下のボタンとPCのキー・マウスも同じ命令に変換する
+// 操作。左半分＝仮想スティック、右の空白＝見回す（エイム）だけ、右下のボタン＝斬撃・ガード・ステップなど。PCのキー・マウスも同じ命令に変換する。
+// 設定で「斬る・構えるも」を選ぶと、右の空白のタップで斬撃、長押しでガード、素早い払いでステップもできる
 import { px, py } from './view';
 import { clamp } from '../core/math';
 import type { Command } from '../player/player';
@@ -29,8 +30,9 @@ export class Input {
   touch = false;
   enabled = false;
   sens = 1;
-  /** 敵を自動で追っている（右側の払いは回避だけに使う） */ locked = false;
+  /** 武将を目で追っている */ locked = false;
   /** 銃を手にしている。右側は視点だけを動かす */ gun = false;
+  /** 右の空白でも斬る・構える・避ける（設定） */ gesture = false;
   /** 銃で狙っている */ aiming = false;
   pointer = false;
   onFirst: () => void = () => {};
@@ -98,6 +100,10 @@ export class Input {
     });
   }
   private wheelT = 0;
+  /** 右の空白に指を置いて、見回している */
+  get looking(): boolean {
+    return this.g?.mode === 'look';
+  }
   private push(c: Command): void {
     if (this.enabled && this.queue.length < 12) this.queue.push(c);
   }
@@ -111,7 +117,7 @@ export class Input {
   }
   /** 押しっぱなしを全部離す（一時停止や場面転換の時） */
   release(): void {
-    if (this.g && this.g.mode !== 'swiped') this.push({ type: 'guardUp', tap: false });
+    if (this.g?.hot && this.g.mode !== 'swiped') this.push({ type: 'guardUp', tap: false });
     this.g = null;
     this.stick = null;
     this.keys.clear();
@@ -153,9 +159,9 @@ export class Input {
       return;
     }
     if (this.g) return;
-    this.g = { id: e.pointerId, x0: px(e), y0: py(e), x: px(e), y: py(e), t0: performance.now(), mode: 'press', hot: !this.gun };
-    if (this.gun) this.g.mode = 'look';
-    else this.push({ type: 'guardDown', soft: true });
+    const act = this.gesture && !this.gun;
+    this.g = { id: e.pointerId, x0: px(e), y0: py(e), x: px(e), y: py(e), t0: performance.now(), mode: act ? 'press' : 'look', hot: act };
+    if (act) this.push({ type: 'guardDown', soft: true });
   }
   private move(e: PointerEvent): void {
     if (e.pointerType === 'mouse') {

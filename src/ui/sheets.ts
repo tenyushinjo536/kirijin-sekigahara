@@ -15,6 +15,7 @@ export interface Settings {
   /** 文字とボタンの大きさ */ ui: number;
   /** 攻撃の補助：0なし 1弱い 2強い */ aid: 0 | 1 | 2;
   /** 間合いの印を出すか */ maai: boolean;
+  /** 右の空白でも斬る・構える・避けるか */ pad: boolean;
 }
 export const loadSettings = (): Settings => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -26,7 +27,8 @@ export const loadSettings = (): Settings => {
     zoom: store.get('zoom', 1),
     ui: store.get('ui', 1),
     aid: store.get<Settings['aid']>('aid', 1),
-    maai: store.get('maai', true)
+    maai: store.get('maai', true),
+    pad: store.get('pad', false)
   };
 };
 const box = () => document.getElementById('sheet-in')!,
@@ -249,7 +251,7 @@ export function lobbyDone(): void {
 
 // ---- 操作 ----
 export function howTo(touch: boolean, close: () => void): void {
-  const T = `<table><tr><td>左半分</td><td>仮想スティックで移動。前へ倒しきると走る</td></tr><tr><td>右をタップ</td><td>斬撃。続けて三連撃。横へ動きながらは横薙ぎ、下がりながらは引き斬り</td></tr><tr><td>右を長押し</td><td>ガード。押し始めの0.15秒（9フレーム）に刃が届けば弾き</td></tr><tr><td>右を素早く払う</td><td>払った向きへステップ回避（出だし10フレームは無敵）</td></tr><tr><td>右をゆっくり滑らす</td><td>見回す。刃は、向いている方へ振る</td></tr><tr><td>左上の地図</td><td>押すと陣図が開く。すき間を押すと戦いに戻る</td></tr><tr><td>右下の印</td><td>斬撃・ガード・ステップ・跳躍・持ち替え・敵を追う。相手がいる時は、名乗る／応じる・奪う／拾うの印が出る</td></tr><tr><td>右上の印</td><td>やめる（戦いへ戻る・題字へ戻る・ゲームをやめる、から選ぶ）、一時停止</td></tr></table>`;
+  const T = `<table><tr><td>左半分</td><td>仮想スティックで移動。前へ倒しきると走る</td></tr><tr><td>右の何もない所</td><td>滑らせて見回す（エイム）。刃は、向いている方へ振る</td></tr><tr><td>斬撃の印</td><td>斬撃。続けて三連撃。横へ動きながらは横薙ぎ、下がりながらは引き斬り。押したまま滑らせても見回せる</td></tr><tr><td>ガードの印</td><td>押している間、構える。押し始めの0.15秒（9フレーム）に刃が届けば弾き</td></tr><tr><td>ステップの印</td><td>左のスティックの向きへ回避（出だし10フレームは無敵）</td></tr><tr><td>左上の地図</td><td>押すと陣図が開く。すき間を押すと戦いに戻る</td></tr><tr><td>ほかの右下の印</td><td>跳躍・持ち替え・敵を追う。相手がいる時は、名乗る／応じる・奪う／拾うの印が出る</td></tr><tr><td>右上の印</td><td>やめる（戦いへ戻る・題字へ戻る・ゲームをやめる、から選ぶ）、一時停止</td></tr></table><p>設定の「右の空白」で「斬る・構えるも」を選ぶと、何もない所のタップで斬撃、長押しでガード、素早い払いでステップもできる。</p>`;
   const K = `<table><tr><td>WASD</td><td>移動。Shiftを押し続けると走る</td></tr><tr><td>左クリック / J</td><td>斬撃。続けて三連撃。A・Dで横へ動きながらは横薙ぎ、Sで下がりながらは引き斬り</td></tr><tr><td>右クリック / K</td><td>ガード。押し始めの0.15秒（9フレーム）に刃が届けば弾き</td></tr><tr><td>Shift / L</td><td>押している向きへステップ回避</td></tr><tr><td>Space</td><td>跳躍</td></tr><tr><td>M</td><td>陣図を開く・閉じる</td></tr><tr><td>E</td><td>名乗る、名乗りに応じる。得物を奪う、拾う</td></tr><tr><td>1・2 / Q / ホイール</td><td>得物を持ち替える</td></tr><tr><td>R</td><td>火縄銃の弾込め</td></tr><tr><td>Tab / 中クリック</td><td>武将を目で追う・やめる</td></tr><tr><td>マウス / 矢印</td><td>見回す</td></tr><tr><td>Esc</td><td>一時停止、戦績、やめる</td></tr></table>`;
   open(
     `<h2>遊び方</h2>${touch ? T : K}<h3>勝ち負け</h3><ul><li>敵の総大将（徳川家康か石田三成）を討てば勝ち。味方の総大将が討たれたら負け。誰が討っても決着する。</li><li>自分が倒れても負けにはならない。次の武者として、味方のどの隊からでも出直せる。</li></ul>
@@ -303,6 +305,10 @@ export function settings(
   open(
     `<h2>${paused ? '一時停止' : '設定'}</h2>${paused ? `${paused.online ? '<p>友人との戦いは止まりません。</p>' : ''}<div class="act" style="margin-top:4px"><button data-close>戦いへ戻る</button><button class="sub" id="p-rec">戦績</button><button class="sub" id="p-how">遊び方</button><button class="sub" id="p-quit">やめる</button></div><h3>設定</h3>` : ''}
 <div class="set"><span>全画面</span><div class="seg"><button id="set-fs" aria-pressed="${fsOn()}">${fsOn() ? '元に戻す' : '全画面にする'}</button></div></div>
+<div class="set" id="set-pad"><span>右の空白</span>${seg('pad', s.pad ? '1' : '0', [
+      ['0', '見回すだけ'],
+      ['1', '斬る・構えるも']
+    ])}</div><p id="v-pad" class="tip"></p>
 <div class="set"><span>攻撃の補助</span>${seg('aid', String(s.aid), [
       ['0', 'なし'],
       ['1', '弱い'],
@@ -347,6 +353,9 @@ export function settings(
     ],
     tip = () => {
       $('v-aid').textContent = AID[s.aid]!;
+      $('v-pad').textContent = s.pad
+        ? '何もない所のタップで斬撃、長押しでガード、素早い払いでステップ。ゆっくり滑らすと見回す。'
+        : '何もない所は、滑らせて見回すだけ。斬撃・ガード・ステップは右下の印で出す。';
     };
   tip();
   const pickSeg = (k: string, f: (v: number) => void) => {
@@ -366,6 +375,11 @@ export function settings(
   pickSeg('maai', v => {
     s.maai = v === 1;
   });
+  pickSeg('pad', v => {
+    s.pad = v === 1;
+    tip();
+  });
+  for (const k of ['set-pad', 'v-pad']) $(k).hidden = !document.body.classList.contains('touch');
   $('set-1x').onclick = () => {
     s.zoom = s.ui = 1;
     nums();

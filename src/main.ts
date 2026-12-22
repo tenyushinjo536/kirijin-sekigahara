@@ -79,6 +79,7 @@ async function boot(): Promise<void> {
     g.shakeOn = s.shake;
     g.aid = s.aid;
     g.maai = s.maai;
+    input.gesture = s.pad;
     audio.volume(s.vol);
     g.cam.magnify = s.zoom;
     document.documentElement.style.setProperty('--k', String(s.ui));

@@ -537,6 +537,21 @@ button:focus-visible {
     0 0 5px #000,
     0 1px 2px #000;
 }
+#btns .n {
+  bottom: 9%;
+  font-size: 12px;
+}
+#b-jump .n,
+#b-lock .n {
+  font-size: 11px;
+}
+#btns button:has(.n) svg:not(.g) {
+  margin-top: -22%;
+}
+#btns.gun #b-attack .n,
+#btns.gun #b-guard .n {
+  display: none;
+}
 #b-act {
   animation: call 0.8s infinite alternate;
 }

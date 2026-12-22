@@ -145,6 +145,7 @@ export class Game {
   private rivalT = 0;
   private canPin = false;
   /** 自分で見回してからの残り秒数 */ private lookT = 0;
+  /** 敵がそばにいる（視線をひとりでに動かさない） */ private foes = false;
   /** 攻撃の補助：0なし 1弱い 2強い */ aid: 0 | 1 | 2 = 1;
   /** 間合いの印を出すか */ maai = true;
   /** 振っている刃：触れた相手、あと何人斬れるか */ private blade = { seen: new Set<object>(), left: 0, touch: false };
@@ -734,7 +735,7 @@ export class Game {
       this.audio.play('drumBig', 0.8, 1.05, 0.8);
       this.once(
         'deflect',
-        '刃が届く瞬間に右側を*長押し*で*弾き*。直後の斬撃は*返し太刀*',
+        '刃が届く瞬間に*ガード*の印で*弾き*。直後の斬撃は*返し太刀*',
         '刃が届く瞬間に*右クリック*で*弾き*。直後の左クリックは*返し太刀*',
         7
       );
@@ -1099,7 +1100,7 @@ export class Game {
         z = m.z + Math.cos(m.yaw) * 0.9;
       this.fx.add.add({ type: 7, x, y: m.y + MUZZLE + 0.03, z, size: 0.3, life: 0.5, r: 2, g: 0.8, b: 0.3, a: 0.8 });
       A.at('lid', x, z, 2.6, 0.9);
-      this.once('gun', '鉄砲に*狙われている*。横へ動くか、*素早く払って*避ける', '鉄砲に*狙われている*。横へ動くか、*Shift*で避ける', 5);
+      this.once('gun', '鉄砲に*狙われている*。横へ動くか、*ステップ*で避ける', '鉄砲に*狙われている*。横へ動くか、*Shift*で避ける', 5);
     };
     M.onFire = (m, tx, tz, hit) => {
       this.muzzle(m.x + Math.sin(m.yaw) * 1.15, m.y + MUZZLE, m.z + Math.cos(m.yaw) * 1.15, Math.sin(m.yaw), Math.cos(m.yaw));
@@ -2019,6 +2020,7 @@ export class Game {
       if (this.lootT <= 0) {
         this.lootT = 0.12;
         this.canPin = !!this.nearFoe(14);
+        this.foes = !!this.army.nearest(p.x, p.z, 0, 1, 10, -1, p.side) || !!this.nearFoe(14);
         if (!p.duel)
           for (const g of this.war.gens)
             if (g.side !== p.side && g.alive && g.foe === p && g.dist(p.x, p.z) < 7) {
@@ -2333,9 +2335,10 @@ export class Game {
       ex = this.mode === 'execute',
       low = !!f && (f as General).downed === true,
       swing = p.act === 'slash' && p.f <= p.cur.active + p.tempo + 2,
-      hold = ex || (this.aid === 2 && !!this.focus); // 振っている間は、狙いを付け直せない
+      hold = ex || (this.aid === 2 && !!this.focus && !this.input.looking); // 振っている間は、狙いを付け直せない
     // 自分で見回している間と、相手から大きく目をそらした時は、視線を引き戻さない（背を向けて逃げることもできる）
-    this.lookT = Math.abs(lx) + Math.abs(ly) > 1.5e-3 ? 0.5 : this.lookT - real;
+    const eyes = this.input.looking;
+    this.lookT = eyes || Math.abs(lx) + Math.abs(ly) > 1.5e-3 ? 0.5 : this.lookT - real;
     const away = f ? Math.abs(wrap(Math.atan2(f.x - p.x, f.z - p.z) - p.face)) : 0;
     const grip =
       !locked || aiming
@@ -2351,7 +2354,9 @@ export class Game {
             : swing
               ? 0
               : this.pinned
-                ? 7
+                ? eyes
+                  ? 0
+                  : 7
                 : p.duel && this.aid && this.lookT <= 0 && away < 1
                   ? 2.2
                   : 0;
@@ -2372,7 +2377,7 @@ export class Game {
         p.pitch = damp(p.pitch, -0.06, 4, dt);
         if (a.t <= 0) this.assist = null;
       } else if (aiming && this.input.touch && this.aid) this.magnet(dt * (this.aid === 2 ? 1 : 0.4));
-      else if (this.input.touch && Math.abs(lx) < 1e-4 && p.spd > 1.2) {
+      else if (this.input.touch && this.lookT <= 0 && p.spd > 1.2 && !this.foes && !p.duel) {
         const I = this.input;
         if (this.war.near && this.war.phase === 'march' && I.y > 0.4 && !this.aim && this.beside()) {
           const [fx, fz] = this.war.front(p.side),
@@ -2382,7 +2387,8 @@ export class Game {
         p.pitch = damp(p.pitch, 0, 0.8, dt);
       }
     }
-    if (p.arm === 'teppo' && this.gun.loading && this.mode === 'play' && Math.abs(ly) < 1e-4) p.pitch = damp(p.pitch, -0.1, 1.6, dt);
+    if (p.arm === 'teppo' && this.gun.loading && this.mode === 'play' && Math.abs(ly) < 1e-4 && !eyes)
+      p.pitch = damp(p.pitch, -0.1, 1.6, dt);
     this.crouch = damp(this.crouch, this.mode === 'execute' && this.ex < 74 ? 0.5 : 0, this.mode === 'execute' ? 9 : 5, real);
     if (this.mode === 'title') p.yaw += Math.sin(this.time * 0.13) * 0.00028;
     const dead = this.mode === 'dead' || (this.mode === 'ending' && !p.alive) ? smooth(0.1, 1.5, this.mode === 'dead' ? this.t : 9) : 0;
