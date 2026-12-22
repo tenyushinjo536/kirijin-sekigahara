@@ -1,0 +1,5 @@
+node_modules
+dist
+index.html
+src/actors/ao-data.ts
+src/world/terrain-data.ts
