@@ -1,0 +1,28 @@
+{
+  "name": "sekigahara-kirijin",
+  "private": true,
+  "version": "1.0.0",
+  "description": "霧刃 関ヶ原 — 一人称視点の3D剣戟アクション（Vite + TypeScript + Three.js）",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "bake": "rolldown tools/bake-ao.js --platform node --format esm --file node_modules/.cache/bake-ao.mjs && node node_modules/.cache/bake-ao.mjs",
+    "body": "rolldown tools/body-check.ts --platform node --format esm --file node_modules/.cache/body-check.mjs && node node_modules/.cache/body-check.mjs"
+  },
+  "dependencies": {
+    "peerjs": "1.5.5",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.180.0",
+    "prettier": "^3.10.3",
+    "typescript": "5.9.3",
+    "vite": "8.4.0"
+  }
+}
