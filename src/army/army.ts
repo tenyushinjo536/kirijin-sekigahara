@@ -2699,6 +2699,7 @@ export class Army {
           seed: m.seed
         });
     }
+    this.collideMen();
     this.nearR = clamp(this.nearR * (over ? 0.95 : 1.01), 3.2, 13);
     this.mesh.count = n0;
     this.near.count = n1;
@@ -2709,6 +2710,31 @@ export class Army {
       this.near.instanceMatrix.needsUpdate = true;
       this.nAnim.needsUpdate = true;
       this.nKind.needsUpdate = true;
+    }
+  }
+  /** 兵同士の当たり判定。移動中（行軍・寝返りで隊が交差する時）も通り抜けない */
+  private collideMen(): void {
+    const cell = 1.6, grid = new Map<string, Soldier[]>();
+    for (const m of this.men) {
+      if (!standing(m)) continue;
+      const k = `${Math.floor(m.x / cell)},${Math.floor(m.z / cell)}`;
+      const L = grid.get(k); if (L) L.push(m); else grid.set(k, [m]);
+    }
+    for (const m of this.men) {
+      if (!standing(m)) continue;
+      const cx = Math.floor(m.x / cell), cz = Math.floor(m.z / cell);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+        const L = grid.get(`${cx + i},${cz + j}`); if (!L) continue;
+        for (const o of L) {
+          if (o.id <= m.id || !standing(o)) continue;
+          let x = m.x - o.x, z = m.z - o.z, d = Math.hypot(x, z);
+          const r = m.side === o.side ? 0.65 : 0.8;
+          if (d >= r) continue;
+          if (d < 0.01) { x = 1; z = 0; d = 1; }
+          const k = ((r - d) * 0.5) / d;
+          m.x += x * k; m.z += z * k; o.x -= x * k; o.z -= z * k;
+        }
+      }
     }
   }
   private want: Want = { x: 0, z: 0, face: 0, max: 0, turn: 6, still: false, keep: false, moving: null, idle: null, act: null };

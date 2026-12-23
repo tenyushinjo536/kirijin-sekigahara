@@ -1194,24 +1194,23 @@ export class War {
     this.army.rings = this.duels.map(d => ({ x: (d.a.x + d.b.x) / 2, z: (d.a.z + d.b.z) / 2, r: RING }));
   }
   /** 武将同士が重ならないように */
-  private apart(): void {
-    const L = this.gens.filter(g => g.alive);
-    for (let i = 0; i < L.length; i++)
-      for (let j = i + 1; j < L.length; j++) {
-        const a = L[i]!,
-          b = L[j]!,
-          x = a.x - b.x,
-          z = a.z - b.z,
-          d = Math.hypot(x, z),
-          m = a.side === b.side ? 1.7 : 1.1;
-        if (d < m && d > 0.01) {
-          const k = (((m - d) * 0.5) / d) * 0.3;
-          a.x += x * k;
-          a.z += z * k;
-          b.x -= x * k;
-          b.z -= z * k;
+  apart(): void {
+    const L = this.fighters;
+    for (let n = 0; n < 3; n++)
+      for (let i = 0; i < L.length; i++)
+        for (let j = i + 1; j < L.length; j++) {
+          const a = L[i]!,
+            b = L[j]!;
+          let x = a.x - b.x,
+            z = a.z - b.z,
+            d = Math.hypot(x, z);
+          const m = a.side === b.side ? 1.7 : 1.1;
+          if (d >= m) continue;
+          if (d < 0.01) { x = 1; z = 0; d = 1; }
+          const k = ((m - d) * 0.5) / d;
+          a.x += x * k; a.z += z * k;
+          b.x -= x * k; b.z -= z * k;
         }
-      }
   }
   /** 持ち場。先鋒と猛将は前線、総大将と護衛は本陣（進む間は列の中） */
   private post(g: General): { x: number; z: number; dir: number } {

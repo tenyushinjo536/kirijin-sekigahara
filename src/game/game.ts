@@ -2011,6 +2011,7 @@ export class Game {
     p.heavy = p.arm === 'teppo' ? (this.gun.loading ? 0.8 : this.gun.aiming ? 0.7 : 0) : 0;
     if (this.mode !== 'title') this.bounds();
     p.sim(I.enabled ? I.x : 0, I.enabled ? I.y : 0, I.dash);
+    if (this.mode !== 'title') this.war.apart();
     if (p.arm === 'teppo') {
       if (p.sprint > 0.4 && this.gun.loading) this.gun.interrupt();
       this.gun.sim(this.atm.rain);
